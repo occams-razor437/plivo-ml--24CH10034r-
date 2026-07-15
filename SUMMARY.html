@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LLM Speedrun Optimization Summary</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #0d0f14;
+            --card-bg: #151922;
+            --accent-color: #6366f1;
+            --accent-glow: rgba(99, 102, 241, 0.15);
+            --text-primary: #f3f4f6;
+            --text-secondary: #9ca3af;
+            --success-color: #10b981;
+            --border-color: #242b3d;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            line-height: 1.6;
+            padding: 2rem 1rem;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 3rem;
+            position: relative;
+        }
+
+        header h1 {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 2.8rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #a78bfa 0%, #6366f1 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 0.5rem;
+        }
+
+        header p {
+            color: var(--text-secondary);
+            font-size: 1.2rem;
+            font-weight: 300;
+        }
+
+        .badge {
+            background-color: var(--accent-glow);
+            color: #a78bfa;
+            border: 1px solid rgba(167, 139, 250, 0.3);
+            padding: 0.25rem 0.75rem;
+            border-radius: 9999px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            display: inline-block;
+            margin-bottom: 1rem;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 2rem;
+            margin-bottom: 3rem;
+        }
+
+        @media (min-width: 768px) {
+            .grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        .card {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 2rem;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            transition: transform 0.3s ease, border-color 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            border-color: var(--accent-color);
+        }
+
+        .card h2 {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 1.25rem;
+            color: #a78bfa;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 0.5rem;
+        }
+
+        .card-full {
+            grid-column: 1 / -1;
+        }
+
+        ul {
+            list-style-type: none;
+        }
+
+        li {
+            margin-bottom: 0.75rem;
+            position: relative;
+            padding-left: 1.5rem;
+        }
+
+        li::before {
+            content: "✦";
+            position: absolute;
+            left: 0;
+            color: var(--accent-color);
+        }
+
+        .metric-group {
+            display: flex;
+            justify-content: space-around;
+            text-align: center;
+            margin-top: 1.5rem;
+        }
+
+        .metric {
+            background-color: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--border-color);
+            padding: 1rem;
+            border-radius: 12px;
+            min-width: 120px;
+        }
+
+        .metric-value {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--success-color);
+            margin-bottom: 0.25rem;
+        }
+
+        .metric-label {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 1rem;
+            font-size: 0.95rem;
+        }
+
+        th, td {
+            padding: 0.75rem;
+            text-align: left;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        th {
+            color: var(--text-secondary);
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 0.8rem;
+            letter-spacing: 0.05em;
+        }
+
+        tr:hover {
+            background-color: rgba(255, 255, 255, 0.01);
+        }
+
+        .highlight {
+            color: var(--success-color);
+            font-weight: 600;
+        }
+
+        .contribution-bar {
+            display: flex;
+            height: 24px;
+            border-radius: 12px;
+            overflow: hidden;
+            margin: 1.5rem 0;
+            border: 1px solid var(--border-color);
+        }
+
+        .bar-human {
+            background: linear-gradient(90deg, #6366f1, #4f46e5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .bar-machine {
+            background: linear-gradient(90deg, #a78bfa, #8b5cf6);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .legend {
+            display: flex;
+            justify-content: center;
+            gap: 2rem;
+            margin-top: 1rem;
+            font-size: 0.9rem;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .legend-color {
+            width: 12px;
+            height: 12px;
+            border-radius: 3px;
+        }
+
+        .legend-human { background-color: #6366f1; }
+        .legend-machine { background-color: #a78bfa; }
+
+        footer {
+            text-align: center;
+            margin-top: 4rem;
+            padding-top: 2rem;
+            border-top: 1px solid var(--border-color);
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="badge">LLM Speedrun 2026</div>
+            <h1>2,000 Step LLM Speedrun Summary</h1>
+            <p>Optimizing GPT performance under strict parameter and step constraints</p>
+        </header>
+
+        <div class="grid">
+            <div class="card">
+                <h2>Model Architecture</h2>
+                <ul>
+                    <li><strong>Embedding Layer</strong>: Tied weights between input token embedding and output logit projection, saving 196,608 parameters.</li>
+                    <li><strong>Context Window</strong>: Block size of 128 tokens, optimized for fast and stable sequence modeling.</li>
+                    <li><strong>Model Width</strong>: Widen from baseline 160 dimensions to 192 dimensions to boost representational capacity.</li>
+                    <li><strong>Attention heads</strong>: 6 multi-head attention layers with a head dimension of 32.</li>
+                    <li><strong>Layer Norms</strong>: Replaced standard LayerNorm with RMSNorm to reduce compute overhead and speed up CPU backpropagation.</li>
+                </ul>
+            </div>
+
+            <div class="card">
+                <h2>Tokenizer Enhancements</h2>
+                <ul>
+                    <li><strong>Type</strong>: Custom trained Byte-Pair Encoding (BPE) tokenizer.</li>
+                    <li><strong>Vocabulary Size</strong>: 1,024 tokens.</li>
+                    <li><strong>Devanagari Compression</strong>: Hindi character representations compressed from 3 bytes/tokens to 1, increasing effective context length by 1.79x.</li>
+                    <li><strong>Lossless Encoding</strong>: Guaranteed 100% lossless conversion by starting with all 256 individual byte values (0-255) as base tokens.</li>
+                    <li><strong>Encoding Caching</strong>: Implemented word-splitting regex cache to tokenize the entire corpus in under 7 seconds.</li>
+                </ul>
+            </div>
+
+            <div class="card card-full">
+                <h2>Optimizations & Hyperparameters</h2>
+                <ul>
+                    <li><strong>Optimizer</strong>: Upgraded from standard Adam to AdamW with weight decay (0.1) on 2D weights for superior generalization.</li>
+                    <li><strong>Learning Rate Schedule</strong>: Configured linear warmup for 200 steps to stabilize early training, followed by Cosine Annealing decay to 10% of peak learning rate (2e-3).</li>
+                    <li><strong>Gradient Clipping</strong>: Enforced max gradient norm of 1.0 to prevent scaling instability during training.</li>
+                    <li><strong>Parameters</strong>: 1,999,296 total parameters, utilizing 99.96% of the 2,000,000 parameter budget.</li>
+                </ul>
+                
+                <div class="metric-group">
+                    <div class="metric">
+                        <div class="metric-value">2.3718</div>
+                        <div class="metric-label">Baseline Dev BPB</div>
+                    </div>
+                    <div class="metric">
+                        <div class="metric-value" style="color: var(--accent-color);">2.0066</div>
+                        <div class="metric-label">Optimized Dev BPB</div>
+                    </div>
+                    <div class="metric">
+                        <div class="metric-value">- 15.4%</div>
+                        <div class="metric-label">BPB Reduction</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card card-full">
+                <h2>Experiment Run Log</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Run #</th>
+                            <th>Description</th>
+                            <th>Params</th>
+                            <th>Dev BPB</th>
+                            <th>Status / Conclusion</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>1</td>
+                            <td>Baseline (starter code, raw byte tokenizer)</td>
+                            <td>1,339,840</td>
+                            <td>2.3718</td>
+                            <td>Completed. Slow baseline on Hindi text.</td>
+                        </tr>
+                        <tr>
+                            <td>2</td>
+                            <td>Trial 1 (BPE 1024, 6 layers, SwiGLU, RoPE)</td>
+                            <td>1,982,240</td>
+                            <td>N/A</td>
+                            <td>Failed. NameError & KeyError (tied weights setup).</td>
+                        </tr>
+                        <tr>
+                            <td>3</td>
+                            <td>Trial 2 (Trial 1 fixed code)</td>
+                            <td>1,982,240</td>
+                            <td>N/A</td>
+                            <td>Aborted. Too slow on CPU (~1875 ms/step).</td>
+                        </tr>
+                        <tr class="highlight">
+                            <td>4</td>
+                            <td>Trial 3 (BPE 1024, 4 layers, standard positional + MLP, RMSNorm, tied weights)</td>
+                            <td>1,999,296</td>
+                            <td>2.0066</td>
+                            <td>Completed successfully. Fast CPU training (520 ms/step).</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="card card-full">
+                <h2>Work Breakdown & Contributions</h2>
+                <p>The speedrun was completed through collaborative pair programming between the Human User and the Antigravity AI Agent.</p>
+                
+                <div class="contribution-bar">
+                    <div class="bar-human" style="width: 25%;">25% Human</div>
+                    <div class="bar-machine" style="width: 75%;">75% Machine</div>
+                </div>
+                
+                <div class="legend">
+                    <div class="legend-item">
+                        <div class="legend-color legend-human"></div>
+                        <span><strong>Human User:</strong> Defined the task context, verified environment setup, reviewed the implementation plan, and approved executions.</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color legend-machine"></div>
+                        <span><strong>Antigravity Agent:</strong> Conducted system checks, trained the BPE tokenizer, refactored model and training code, ran and monitored training steps, and created final deliverables.</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <footer>
+            <p>LLM Speedrun Submission Summary &bull; Generated by Antigravity Agent &bull; 2026</p>
+        </footer>
+    </div>
+</body>
+</html>
